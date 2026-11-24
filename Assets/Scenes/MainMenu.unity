@@ -10322,6 +10322,10 @@ MonoBehaviour:
   remoteCursorPosition: {x: 0, y: 0}
   hasNewRemoteCursor: 0
   connectionTimeout: 3
+  joinResendInterval: 0.5
+  pingInterval: 1
+  peerTimeout: 5
+  rtt: 0
 --- !u!4 &1685829851
 Transform:
   m_ObjectHideFlags: 0

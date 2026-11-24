@@ -11,9 +11,6 @@ public class EnviromentBehaviour : MonoBehaviour
     [SerializeField] private SpriteRenderer background;
     [SerializeField] private Image wood;
 
-
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
         if (backgroundList.Count > 0)

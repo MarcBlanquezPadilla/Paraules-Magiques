@@ -44,5 +44,8 @@ public enum MsgType : byte
     LetterDrag = 5,
     LetterDragEnd = 6,
     LetterDragCancel = 7,
+    Replication = 8,
+    Ping = 9,
+    Pong = 10,
 }
 

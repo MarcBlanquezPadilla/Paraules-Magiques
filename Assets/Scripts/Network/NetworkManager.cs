@@ -63,7 +63,16 @@ public class NetworkManager : MonoBehaviour
     private readonly ConcurrentQueue<Packet> m_inbox = new ConcurrentQueue<Packet>();
     private readonly HashSet<EndPoint> m_clients = new HashSet<EndPoint>();
 
+    [SerializeField] private float joinResendInterval = 0.5f;
+    [SerializeField] private float pingInterval = 1.0f;
+    [SerializeField] private float peerTimeout = 5.0f;
 
+    public float rtt;
+
+    private float joinResendTimer;
+    private float pingTimer;
+    private float lastPacketTime;
+    private readonly Dictionary<EndPoint, float> m_lastSeen = new Dictionary<EndPoint, float>();
 
     private void LoadPlayerName()
     {
@@ -211,20 +220,18 @@ public class NetworkManager : MonoBehaviour
     {
         if (!isMultiplayer) return;
 
-        if (!isServer && isConnecting && !isConnected)
-        {
-            connectionTimer += Time.deltaTime;
-            if (connectionTimer > connectionTimeout)
-            {
-                StopNetwork();
-                isConnecting = false;
-            }
-        }
+        if (!isServer && isConnecting && !isConnected) UpdateConnecting();
 
         Packet packet;
         while (m_inbox.TryDequeue(out packet))
         {
             ProcessPacket(packet.data, packet.from);
+        }
+
+        if (isMultiplayer && isConnected)
+        {
+            UpdatePing();
+            CheckTimeouts();
         }
     }
 
@@ -233,12 +240,14 @@ public class NetworkManager : MonoBehaviour
         if (data == null || data.Length < 1) return;
 
         isConnected = true;
+        lastPacketTime = Time.unscaledTime;
 
         if (isServer)
         {
             lock (m_clients)
             {
                 m_clients.Add(from);
+                m_lastSeen[from] = Time.unscaledTime;
                 m_remoteEP = from;
             }
         }
@@ -328,12 +337,6 @@ public class NetworkManager : MonoBehaviour
                         }
                         
                         SendText("WELCOME:" + playerName);
-
-                        WordsManager serverWordsMgr = FindFirstObjectByType<WordsManager>();
-                        if (serverWordsMgr != null)
-                        {
-                            SendWordState(serverWordsMgr.GetOriginalWord(), serverWordsMgr.GetCurrentWord(), serverWordsMgr.GetMixedCurrentWord(), serverWordsMgr.GetStartCurrentWord(), serverWordsMgr.GetStartMixedWord());
-                        }
                     }
                 }
                 else if (text.StartsWith("WELCOME"))
@@ -361,39 +364,24 @@ public class NetworkManager : MonoBehaviour
                 {
                     ScenesManager.Instance.ChangeScene("SampleScene");
                 }
-                else if (text == "SYNC_BOARD" && isServer)
-                {
-                    WordsManager serverWordsMgr = FindFirstObjectByType<WordsManager>();
-                    if (serverWordsMgr != null)
-                    {
-                        SendWordState(serverWordsMgr.GetOriginalWord(), serverWordsMgr.GetCurrentWord(), serverWordsMgr.GetMixedCurrentWord(), serverWordsMgr.GetStartCurrentWord(), serverWordsMgr.GetStartMixedWord());
-                    }
-                }
-                else if (text == "SOLVED" && !isServer)
-                {
-                    WordsManager clientWordsMgr = FindFirstObjectByType<WordsManager>();
-                    if (clientWordsMgr != null)
-                    {
-                        clientWordsMgr.SetSolved(true);
-                    }
-                }
-                else if (text == "WRONG" && !isServer)
-                {
-                    WordsManager clientWordsMgr = FindFirstObjectByType<WordsManager>();
-                    if (clientWordsMgr != null)
-                    {
-                        clientWordsMgr.SetSolved(false);
-                    }
-                }
                 else if (text == "DISCONNECT")
                 {
-                    StopNetwork();
-
-                    if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "MainMenu")
-                    {
-                        ScenesManager.Instance.ChangeScene("MainMenu");
-                    }
+                    HandlePeerLost();
                 }
+                break;
+
+            case MsgType.Replication:
+                if (!isServer && NetReplication.Instance != null)
+                    NetReplication.Instance.ReadPacket(data);
+                break;
+
+            case MsgType.Ping:
+                if (isServer) Reply(MsgType.Pong, body, from);
+                break;
+
+            case MsgType.Pong:
+                if (!isServer && body.Length >= 4)
+                    rtt = Time.unscaledTime - BitConverter.ToSingle(body, 0);
                 break;
         }
     }
@@ -402,26 +390,15 @@ public class NetworkManager : MonoBehaviour
     public void SendCursor(float x, float y)
     {
         if (!isMultiplayer || m_socket == null) return;
+        if (isServer && NetReplication.Instance != null)
+        {
+            NetReplication.Instance.SetHostCursor(x, y);
+            return;
+        }
 
         CursorDTO dto = new CursorDTO { x = x, y = y };
         byte[] body = NetworkSerializer.Serialize(dto);
         SendPacket(MsgType.Cursor, body);
-    }
-
-    public void SendWordState(string originalWord, string currentWord, string mixedWord, string startCurrentWord, string startMixedWord)
-    {
-        if (!isMultiplayer || m_socket == null) return;
-
-        WordStateDTO dto = new WordStateDTO
-        {
-            originalWord = originalWord,
-            currentWord = currentWord,
-            mixedWord = mixedWord,
-            startCurrentWord = startCurrentWord,
-            startMixedWord = startMixedWord
-        };
-        byte[] body = NetworkSerializer.Serialize(dto);
-        SendPacket(MsgType.WordState, body);
     }
 
     public void SendLetterMove(int sourceIndex, int targetIndex, bool isFromMixed)
@@ -437,6 +414,11 @@ public class NetworkManager : MonoBehaviour
     public void SendLetterDrag(int index, bool isFromMixed, float x, float y)
     {
         if (!isMultiplayer || m_socket == null) return;
+        if (isServer && NetReplication.Instance != null)
+        {
+            NetReplication.Instance.MoveHostDrag(x, y);
+            return;
+        }
         LetterDragDTO dto = new LetterDragDTO { letterIndex = index, isFromMixed = isFromMixed, x = x, y = y };
         byte[] body = NetworkSerializer.Serialize(dto);
         SendPacket(MsgType.LetterDrag, body);
@@ -445,6 +427,7 @@ public class NetworkManager : MonoBehaviour
     public void SendLetterDragEnd(int index, bool isFromMixed, float x, float y)
     {
         if (!isMultiplayer || m_socket == null) return;
+        if (isServer && NetReplication.Instance != null) return;
         LetterDragDTO dto = new LetterDragDTO { letterIndex = index, isFromMixed = isFromMixed, x = x, y = y };
         byte[] body = NetworkSerializer.Serialize(dto);
         SendPacket(MsgType.LetterDragEnd, body);
@@ -471,18 +454,19 @@ public class NetworkManager : MonoBehaviour
         byte[] message = new byte[1 + body.Length];
         message[0] = (byte)type;
         body.CopyTo(message, 1);
+        SendRaw(message);
+    }
 
+    public void SendRaw(byte[] message)
+    {
+        if (!isMultiplayer || m_socket == null) return;
         try
         {
             if (isServer)
             {
                 lock (m_clients)
-                {
                     foreach (EndPoint clientEP in m_clients)
-                    {
                         m_socket.SendTo(message, clientEP);
-                    }
-                }
             }
             else if (m_remoteEP != null)
             {
@@ -491,7 +475,7 @@ public class NetworkManager : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogError($"[NetworkManager] Error al enviar paquete ({type}): {e.Message}");
+            Debug.LogError($"[NetworkManager] Error al enviar paquete: {e.Message}");
         }
     }
     #endregion
@@ -508,5 +492,87 @@ public class NetworkManager : MonoBehaviour
             SendText("DISCONNECT");
             StopNetwork();
         }
+    }
+
+    private void UpdateConnecting()
+    {
+        connectionTimer += Time.unscaledDeltaTime;
+        joinResendTimer += Time.unscaledDeltaTime;
+
+        if (joinResendTimer >= joinResendInterval)
+        {
+            joinResendTimer = 0f;
+            SendText("JOIN:" + playerName);
+        }
+
+        if (connectionTimer > connectionTimeout)
+        {
+            StopNetwork();
+            isConnecting = false;
+        }
+    }
+
+    private void UpdatePing()
+    {
+        if (isServer) return;
+
+        pingTimer += Time.unscaledDeltaTime;
+        if (pingTimer < pingInterval) return;
+
+        pingTimer = 0f;
+        SendPacket(MsgType.Ping, BitConverter.GetBytes(Time.unscaledTime));
+    }
+
+    private void CheckTimeouts()
+    {
+        float now = Time.unscaledTime;
+
+        if (!isServer)
+        {
+            if (now - lastPacketTime > peerTimeout) HandlePeerLost();
+            return;
+        }
+
+        bool allClientsLost;
+        lock (m_clients)
+        {
+            List<EndPoint> expired = new List<EndPoint>();
+            foreach (EndPoint client in m_clients)
+            {
+                if (now - m_lastSeen[client] > peerTimeout) expired.Add(client);
+            }
+
+            foreach (EndPoint client in expired)
+            {
+                m_clients.Remove(client);
+                m_lastSeen.Remove(client);
+            }
+
+            allClientsLost = expired.Count > 0 && m_clients.Count == 0;
+        }
+
+        if (allClientsLost) HandlePeerLost();
+    }
+
+    private void HandlePeerLost()
+    {
+        StopNetwork();
+
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "MainMenu")
+        {
+            ScenesManager.Instance.ChangeScene("MainMenu");
+        }
+    }
+
+    private void Reply(MsgType type, byte[] body, EndPoint target)
+    {
+        if (m_socket == null) return;
+
+        byte[] message = new byte[1 + body.Length];
+        message[0] = (byte)type;
+        body.CopyTo(message, 1);
+
+        try { m_socket.SendTo(message, target); }
+        catch (Exception e) { Debug.LogError($"[NetworkManager] Error sending reply: {e.Message}"); }
     }
 }

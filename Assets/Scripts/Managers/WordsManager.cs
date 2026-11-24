@@ -35,6 +35,8 @@ public class WordsManager : MonoBehaviour
     [SerializeField] private float timeToUnlockHelp;
     [SerializeField] private float timeShowingHelp;
     [SerializeField] private float pistaPositionOffset;
+    [SerializeField] private float localMoveGrace = 0.5f;
+    private float ignoreStateUntil;
     bool showingHelp;
     float timerUnlockHelp;
     float timerToHideHelp;
@@ -247,11 +249,6 @@ public class WordsManager : MonoBehaviour
 
         UpdateDisplay();
         HideHelp();
-
-        if (NetworkManager.Instance.isMultiplayer && NetworkManager.Instance.isServer)
-        {
-            SendState();
-        }
     }
 
     public void ReloadWord()
@@ -260,8 +257,6 @@ public class WordsManager : MonoBehaviour
         currentWord = startCurrentWord;
         mixedWord = startMixedWord;
         UpdateDisplay();
-        if (NetworkManager.Instance.isMultiplayer && NetworkManager.Instance.isServer)
-            SendState();
     }
 
     private void UpdateDisplay()
@@ -325,16 +320,14 @@ public class WordsManager : MonoBehaviour
         substituteDisplay.gameObject.SetActive(true);
         substituteDisplay.SetParent(GetLetterParent(fromMixed));
         substituteDisplay.SetSiblingIndex(visualIndex);
+
+        if (NetworkManager.Instance.isMultiplayer && NetworkManager.Instance.isServer && NetReplication.Instance != null)
+            NetReplication.Instance.BeginHostDrag(letter.letterIndex, fromMixed);
     }
 
     public void OnEndDragLetter(GameObject letterDisplay)
     {
-
-        if (draggedLetterSourceIndex == -1)
-        {
-
-            return;
-        }
+        if (draggedLetterSourceIndex == -1) return;
 
         LetterDisplay letter = letterDisplay.GetComponent<LetterDisplay>();
 
@@ -348,11 +341,9 @@ public class WordsManager : MonoBehaviour
         {
             for (int i = 0; i < currentLetterDisplays.Count && i < currentWord.Length; i++)
             {
-                if (currentWord[i] != ' ')
-                    continue;
+                if (currentWord[i] != ' ') continue;
 
                 float distance = Vector2.Distance(currentLetterDisplays[i].transform.position, letterDisplay.transform.position);
-
                 if (distance < 75f)
                 {
                     targetIndex = i;
@@ -370,22 +361,17 @@ public class WordsManager : MonoBehaviour
             char[] currentChars = currentWord.ToCharArray();
             currentChars[targetIndex] = letterToMove;
 
-            if (fromMixed)
-                ConsumeMixedLetter(sourceIndex);
-            else
-                currentChars[sourceIndex] = ' ';
+            if (fromMixed) ConsumeMixedLetter(sourceIndex);
+            else currentChars[sourceIndex] = ' ';
 
             currentWord = new string(currentChars);
 
-            if (NetworkManager.Instance.isMultiplayer)
+            if (NetworkManager.Instance.isMultiplayer && !NetworkManager.Instance.isServer)
             {
-                if (NetworkManager.Instance.isServer)
-                    SendState();
-                else
-                    NetworkManager.Instance.SendLetterMove(sourceIndex, targetIndex, fromMixed);
+                NetworkManager.Instance.SendLetterMove(sourceIndex, targetIndex, fromMixed);
+                ignoreStateUntil = Time.unscaledTime + localMoveGrace;
             }
         }
-
 
         letter.transform.SetParent(GetLetterParent(fromMixed));
 
@@ -529,11 +515,6 @@ public class WordsManager : MonoBehaviour
 
     //MULTIPLAYER FUNCTIONS
 
-    private void SendState()
-    {
-        NetworkManager.Instance.SendWordState(originalWord, currentWord, mixedWord, startCurrentWord, startMixedWord);
-    }
-
     public void UpdateWordState(WordStateDTO wordStateDTO)
     {
         originalWord = wordStateDTO.originalWord;
@@ -560,11 +541,6 @@ public class WordsManager : MonoBehaviour
             !IsSourceStillValid(dto.sourceIndex, dto.isFromMixed) ||
             currentWord[dto.targetIndex] != ' ';
 
-        if (invalid)
-        {
-            SendState();
-            return;
-        }
 
         char letterToMove = dto.isFromMixed ? mixedWord[dto.sourceIndex] : currentWord[dto.sourceIndex];
 
@@ -580,7 +556,6 @@ public class WordsManager : MonoBehaviour
             EndRemoteDragVisual();
         }
 
-        SendState();
         UpdateDisplay();
         HideHelp();
         CheckIfSolved();
@@ -716,5 +691,28 @@ public class WordsManager : MonoBehaviour
 
         draggedLetterSourceIndex = -1;
         draggedLetterIsFromMixed = false;
+
+        if (NetworkManager.Instance.isMultiplayer && NetworkManager.Instance.isServer && NetReplication.Instance != null)
+            NetReplication.Instance.EndHostDrag();
+    }
+
+    public void ApplyReplicatedState(WordStateDTO dto)
+    {
+        bool sameWord = dto.originalWord == originalWord &&
+                        dto.startCurrentWord == startCurrentWord &&
+                        dto.startMixedWord == startMixedWord;
+
+        if (sameWord && Time.unscaledTime < ignoreStateUntil) return;
+
+        if (sameWord && dto.currentWord == currentWord && dto.mixedWord == mixedWord) return;
+
+        UpdateWordState(dto);
+    }
+
+    public void ShowResult(bool solved)
+    {
+        ShowCorrect(solved);
+        if (solved) AudioManager.Instance.PlayAudio("soCorrecte");
+        else AudioManager.Instance.PlayAudio("soIncorrecte", 0.7f);
     }
 }
