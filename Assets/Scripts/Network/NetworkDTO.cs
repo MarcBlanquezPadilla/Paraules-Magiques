@@ -16,6 +16,7 @@ public struct WordStateDTO
     public string mixedWord;
     public string startCurrentWord;
     public string startMixedWord;
+    public string owners;
 }
 
 [Serializable]
@@ -47,5 +48,6 @@ public enum MsgType : byte
     Replication = 8,
     Ping = 9,
     Pong = 10,
+    Input = 11,
 }
 

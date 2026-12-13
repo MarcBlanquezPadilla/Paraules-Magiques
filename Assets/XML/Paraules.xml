@@ -33,7 +33,6 @@
 		<paraula>AIGUA</paraula>
 		<paraula>BRUIXA</paraula>
 		<paraula>POMA</paraula>
-		<paraula>PERA</paraula>
 		<paraula>RAÏM</paraula>
 		<paraula>SOPA</paraula>
 		<paraula>CARN</paraula>
@@ -42,7 +41,6 @@
 		<paraula>IOGURT</paraula>
 		<paraula>GALETA</paraula>
 		<paraula>SUCRE</paraula>
-		<paraula>PARE</paraula>
 		<paraula>MARE</paraula>
 		<paraula>FILL</paraula>
 		<paraula>FILLA</paraula>
@@ -91,7 +89,6 @@
 		<paraula>ROIG</paraula>
 		<paraula>GROC</paraula>
 		<paraula>BLANC</paraula>
-		<paraula>NEGRE</paraula>
 		<paraula>TORRE</paraula>
 		<paraula>ANAR</paraula>
 		<paraula>VEURE</paraula>
@@ -104,7 +101,6 @@
 		<paraula>DORMIR</paraula>
 		<paraula>RIURE</paraula>
 		<paraula>PLORAR</paraula>
-		<paraula>CANTAR</paraula>
 		<paraula>BALLAR</paraula>
 		<paraula>DOLENT</paraula>
 		<paraula>GRAN</paraula>
@@ -174,7 +170,6 @@
 		<paraula>MAG</paraula>
 		<paraula>DRAC</paraula>
 		<paraula>OBRIR</paraula>
-		<paraula>TANCAR</paraula>
 		<paraula>FLAUTA</paraula>
 		<paraula>MIRAR</paraula>
 		<paraula>PUJAR</paraula>
@@ -206,5 +201,288 @@
 		<paraula>TAPA</paraula>		
 		<paraula>XARXA</paraula>	
 		<paraula>ZONA</paraula>
+		<paraula>CONILL</paraula>
+		<paraula>OCELL</paraula>
+		<paraula>ÓS</paraula>
+		<paraula>LLOP</paraula>
+		<paraula>GUINEU</paraula>
+		<paraula>ÀGUILA</paraula>
+		<paraula>ABELLA</paraula>
+		<paraula>GALL</paraula>
+		<paraula>POLLET</paraula>
+		<paraula>OVELLA</paraula>
+		<paraula>BALENA</paraula>
+		<paraula>DOFÍ</paraula>
+		<paraula>TAURÓ</paraula>
+		<paraula>POP</paraula>
+		<paraula>GAMBA</paraula>
+		<paraula>FOCA</paraula>
+		<paraula>ZEBRA</paraula>
+		<paraula>GIRAFA</paraula>
+		<paraula>MICO</paraula>
+		<paraula>CÉRVOL</paraula>
+		<paraula>SERP</paraula>
+		<paraula>RATOLÍ</paraula>
+		<paraula>MOSCA</paraula>
+		<paraula>ARANYA</paraula>
+		<paraula>CARGOL</paraula>
+		<paraula>ORUGA</paraula>
+		<paraula>CORB</paraula>
+		<paraula>ANIMAL</paraula>
+		<paraula>PINGÜÍ</paraula>
+		<paraula>CAMELL</paraula>
+		<paraula>HIENA</paraula>
+		<paraula>PANDA</paraula>
+		<paraula>KOALA</paraula>
+		<paraula>CIGNE</paraula>
+		<paraula>GAVINA</paraula>
+		<paraula>PARDAL</paraula>
+		<paraula>PA</paraula>
+		<paraula>OU</paraula>
+		<paraula>PERNIL</paraula>
+		<paraula>PATATA</paraula>
+		<paraula>CEBA</paraula>
+		<paraula>ALL</paraula>
+		<paraula>ENCIAM</paraula>
+		<paraula>PASTA</paraula>
+		<paraula>OLI</paraula>
+		<paraula>SAL</paraula>
+		<paraula>BLAT</paraula>
+		<paraula>MELÓ</paraula>
+		<paraula>PLÀTAN</paraula>
+		<paraula>COCO</paraula>
+		<paraula>SUC</paraula>
+		<paraula>CAFÈ</paraula>
+		<paraula>CREMA</paraula>
+		<paraula>OLIVA</paraula>
+		<paraula>COL</paraula>
+		<paraula>PEBROT</paraula>
+		<paraula>BLEDA</paraula>
+		<paraula>CIGRÓ</paraula>
+		<paraula>NATA</paraula>
+		<paraula>FLAM</paraula>
+		<paraula>TORRÓ</paraula>
+		<paraula>COCA</paraula>
+		<paraula>SALSA</paraula>
+		<paraula>TRUITA</paraula>
+		<paraula>BROU</paraula>
+		<paraula>SOPAR</paraula>
+		<paraula>DINAR</paraula>
+		<paraula>CARA</paraula>
+		<paraula>ULL</paraula>
+		<paraula>ORELLA</paraula>
+		<paraula>DENT</paraula>
+		<paraula>COLL</paraula>
+		<paraula>CAMA</paraula>
+		<paraula>GENOLL</paraula>
+		<paraula>COLZE</paraula>
+		<paraula>MUSCLE</paraula>
+		<paraula>UNGLA</paraula>
+		<paraula>COR</paraula>
+		<paraula>OS</paraula>
+		<paraula>SANG</paraula>
+		<paraula>CUINA</paraula>
+		<paraula>BANY</paraula>
+		<paraula>SALÓ</paraula>
+		<paraula>PARET</paraula>
+		<paraula>TERRA</paraula>
+		<paraula>ESCALA</paraula>
+		<paraula>TASSA</paraula>
+		<paraula>BOL</paraula>
+		<paraula>OLLA</paraula>
+		<paraula>PAELLA</paraula>
+		<paraula>NEVERA</paraula>
+		<paraula>RÀDIO</paraula>
+		<paraula>MOBLE</paraula>
+		<paraula>ARMARI</paraula>
+		<paraula>CALAIX</paraula>
+		<paraula>COIXÍ</paraula>
+		<paraula>MANTA</paraula>
+		<paraula>CATIFA</paraula>
+		<paraula>SABÓ</paraula>
+		<paraula>PINTA</paraula>
+		<paraula>MAR</paraula>
+		<paraula>PLATJA</paraula>
+		<paraula>ONA</paraula>
+		<paraula>ROCA</paraula>
+		<paraula>LLAC</paraula>
+		<paraula>TURÓ</paraula>
+		<paraula>VALL</paraula>
+		<paraula>PRAT</paraula>
+		<paraula>CAMP</paraula>
+		<paraula>BRANCA</paraula>
+		<paraula>ARREL</paraula>
+		<paraula>LLAVOR</paraula>
+		<paraula>FRUIT</paraula>
+		<paraula>LLAMP</paraula>
+		<paraula>TRO</paraula>
+		<paraula>BOIRA</paraula>
+		<paraula>GLAÇ</paraula>
+		<paraula>CALOR</paraula>
+		<paraula>OMBRA</paraula>
+		<paraula>RIERA</paraula>
+		<paraula>COVA</paraula>
+		<paraula>DESERT</paraula>
+		<paraula>SELVA</paraula>
+		<paraula>PI</paraula>
+		<paraula>ROURE</paraula>
+		<paraula>ALZINA</paraula>
+		<paraula>FANG</paraula>
+		<paraula>POLS</paraula>
+		<paraula>ABRIC</paraula>
+		<paraula>GUANTS</paraula>
+		<paraula>GORRA</paraula>
+		<paraula>PIJAMA</paraula>
+		<paraula>BOTÓ</paraula>
+		<paraula>COLA</paraula>
+		<paraula>REGLE</paraula>
+		<paraula>MESTRE</paraula>
+		<paraula>CLASSE</paraula>
+		<paraula>LLETRA</paraula>
+		<paraula>NÚMERO</paraula>
+		<paraula>DIBUIX</paraula>
+		<paraula>POEMA</paraula>
+		<paraula>NOTA</paraula>
+		<paraula>EXAMEN</paraula>
+		<paraula>BUS</paraula>
+		<paraula>MOTO</paraula>
+		<paraula>BICI</paraula>
+		<paraula>AVIÓ</paraula>
+		<paraula>CAMIÓ</paraula>
+		<paraula>METRO</paraula>
+		<paraula>TAXI</paraula>
+		<paraula>COET</paraula>
+		<paraula>GLOBUS</paraula>
+		<paraula>ROBOT</paraula>
+		<paraula>AMIGA</paraula>
+		<paraula>TIETA</paraula>
+		<paraula>TIET</paraula>
+		<paraula>NETA</paraula>
+		<paraula>NET</paraula>
+		<paraula>CUSÍ</paraula>
+		<paraula>CUSINA</paraula>
+		<paraula>GERMÀ</paraula>
+		<paraula>NOI</paraula>
+		<paraula>NOIA</paraula>
+		<paraula>HOME</paraula>
+		<paraula>DONA</paraula>
+		<paraula>SENYOR</paraula>
+		<paraula>METGE</paraula>
+		<paraula>PAGÈS</paraula>
+		<paraula>PIRATA</paraula>
+		<paraula>GEGANT</paraula>
+		<paraula>NAN</paraula>
+		<paraula>BOMBER</paraula>
+		<paraula>CUINER</paraula>
+		<paraula>PINTOR</paraula>
+		<paraula>PILOT</paraula>
+		<paraula>PASTOR</paraula>
+		<paraula>SER</paraula>
+		<paraula>FER</paraula>
+		<paraula>DIR</paraula>
+		<paraula>PODER</paraula>
+		<paraula>VOLER</paraula>
+		<paraula>SABER</paraula>
+		<paraula>VENIR</paraula>
+		<paraula>SORTIR</paraula>
+		<paraula>PARLAR</paraula>
+		<paraula>LLEGIR</paraula>
+		<paraula>PINTAR</paraula>
+		<paraula>PORTAR</paraula>
+		<paraula>AGAFAR</paraula>
+		<paraula>DONAR</paraula>
+		<paraula>CUINAR</paraula>
+		<paraula>VOLAR</paraula>
+		<paraula>CAURE</paraula>
+		<paraula>SEURE</paraula>
+		<paraula>PENSAR</paraula>
+		<paraula>CRIDAR</paraula>
+		<paraula>XIULAR</paraula>
+		<paraula>PESCAR</paraula>
+		<paraula>TIRAR</paraula>
+		<paraula>COSIR</paraula>
+		<paraula>PERDRE</paraula>
+		<paraula>TROBAR</paraula>
+		<paraula>BUSCAR</paraula>
+		<paraula>CREURE</paraula>
+		<paraula>VIURE</paraula>
+		<paraula>NÉIXER</paraula>
+		<paraula>SUMAR</paraula>
+		<paraula>RESTAR</paraula>
+		<paraula>TALLAR</paraula>
+		<paraula>VENDRE</paraula>
+		<paraula>PAGAR</paraula>
+		<paraula>TORNAR</paraula>
+		<paraula>MARXAR</paraula>
+		<paraula>PARAR</paraula>
+		<paraula>ESTAR</paraula>
+		<paraula>BONIC</paraula>
+		<paraula>LLEIG</paraula>
+		<paraula>ALEGRE</paraula>
+		<paraula>GROS</paraula>
+		<paraula>PRIM</paraula>
+		<paraula>DOLÇ</paraula>
+		<paraula>SALAT</paraula>
+		<paraula>AMARG</paraula>
+		<paraula>ÀCID</paraula>
+		<paraula>TOU</paraula>
+		<paraula>DUR</paraula>
+		<paraula>SUAU</paraula>
+		<paraula>AMABLE</paraula>
+		<paraula>VALENT</paraula>
+		<paraula>BO</paraula>
+		<paraula>BONA</paraula>
+		<paraula>JOVE</paraula>
+		<paraula>RODÓ</paraula>
+		<paraula>LLIS</paraula>
+		<paraula>MULLAT</paraula>
+		<paraula>TEBI</paraula>
+		<paraula>LLUNY</paraula>
+		<paraula>GRIS</paraula>
+		<paraula>MARRÓ</paraula>
+		<paraula>DAURAT</paraula>
+		<paraula>DOS</paraula>
+		<paraula>TRES</paraula>
+		<paraula>QUATRE</paraula>
+		<paraula>CINC</paraula>
+		<paraula>SIS</paraula>
+		<paraula>SET</paraula>
+		<paraula>VUIT</paraula>
+		<paraula>DEU</paraula>
+		<paraula>ONZE</paraula>
+		<paraula>DOTZE</paraula>
+		<paraula>TRETZE</paraula>
+		<paraula>CENT</paraula>
+		<paraula>MIL</paraula>
+		<paraula>ESTIU</paraula>
+		<paraula>HIVERN</paraula>
+		<paraula>TARDOR</paraula>
+		<paraula>DIJOUS</paraula>
+		<paraula>MARÇ</paraula>
+		<paraula>ABRIL</paraula>
+		<paraula>MAIG</paraula>
+		<paraula>JUNY</paraula>
+		<paraula>JULIOL</paraula>
+		<paraula>AGOST</paraula>
+		<paraula>FEBRER</paraula>
+		<paraula>NADAL</paraula>
+		<paraula>MINUT</paraula>
+		<paraula>AMOR</paraula>
+		<paraula>PAU</paraula>
+		<paraula>VIDA</paraula>
+		<paraula>SOMNI</paraula>
+		<paraula>REGAL</paraula>
+		<paraula>MÀGIA</paraula>
+		<paraula>VARETA</paraula>
+		<paraula>POCIÓ</paraula>
+		<paraula>ENCÍS</paraula>
+		<paraula>TRESOR</paraula>
+		<paraula>MAPA</paraula>
+		<paraula>ESPASA</paraula>
+		<paraula>ESCUT</paraula>
+		<paraula>CORONA</paraula>
+		<paraula>ANELL</paraula>
+		<paraula>CADENA</paraula>
+		<paraula>PLOMA</paraula>
 	</paraules>
 </joc>

@@ -81,6 +81,12 @@ public class LetterDisplay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         if (isLockedByRemote || state != State.Dragable || type == Type.Pista)
             return;
 
+        if (GameManager.Instance != null && (GameManager.Instance.IsChangingWord || !GameManager.Instance.IsMyTurn))
+        {
+            dragCancelled = true;
+            return;
+        }
+
         dragCancelled = false;
 
         OnDragStart?.Invoke(gameObject);
@@ -172,6 +178,11 @@ public class LetterDisplay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         if (image != null) image.sprite = correct ? correctSprite : incorrectSprite;
         state = State.Locked;
         textMeshPro.color = Color.white;
+    }
+
+    public void SetTint(Color? tint)
+    {
+        if (image != null) image.color = tint ?? originalImageColor;
     }
 
     public void CancelLocalDrag()

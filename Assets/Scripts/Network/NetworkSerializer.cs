@@ -95,6 +95,7 @@ public static class NetworkSerializer
             writer.Write(dto.mixedWord ?? "");
             writer.Write(dto.startCurrentWord ?? "");
             writer.Write(dto.startMixedWord ?? "");
+            writer.Write(dto.owners ?? "");
             return stream.ToArray();
         }
     }
@@ -110,6 +111,7 @@ public static class NetworkSerializer
             dto.mixedWord = reader.ReadString();
             dto.startCurrentWord = reader.ReadString();
             dto.startMixedWord = reader.ReadString();
+            dto.owners = reader.ReadString();
             return dto;
         }
     }

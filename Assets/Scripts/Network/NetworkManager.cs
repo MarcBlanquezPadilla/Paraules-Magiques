@@ -33,6 +33,18 @@ public class NetworkManager : MonoBehaviour
     public string serverIP = "127.0.0.1";
     public int port = 9050;
 
+    public enum NetMode { Coop, Race, Steal, Survival, Bomb }
+
+    [Header("Game Mode")]
+    public NetMode netMode = NetMode.Coop;
+    public int gameSeed;
+    public bool IsSharedBoard => isMultiplayer && netMode != NetMode.Race;
+    public bool IsRace => isMultiplayer && netMode == NetMode.Race;
+    public bool IsSteal => isMultiplayer && netMode == NetMode.Steal;
+    public bool IsSurvival => isMultiplayer && netMode == NetMode.Survival;
+    public bool IsBomb => isMultiplayer && netMode == NetMode.Bomb;
+    public bool IsLetterDuel => IsSteal || IsBomb;
+
     [Header("Connection Status")]
     public bool isConnected = false;
 
@@ -73,6 +85,12 @@ public class NetworkManager : MonoBehaviour
     private float pingTimer;
     private float lastPacketTime;
     private readonly Dictionary<EndPoint, float> m_lastSeen = new Dictionary<EndPoint, float>();
+
+    [SerializeField] private float inputResendInterval = 0.1f;
+    private readonly List<byte[]> m_pendingInputs = new List<byte[]>();
+    private int nextInputSeq = 1;
+    private float inputResendTimer;
+    public int LastProcessedInput { get; private set; }
 
     private void LoadPlayerName()
     {
@@ -131,6 +149,7 @@ public class NetworkManager : MonoBehaviour
             m_clients.Clear();
         }
 
+        ResetInputs();
         remotePlayerName = "Esperant...";
         isConnected = false;
         isMultiplayer = false;
@@ -231,6 +250,7 @@ public class NetworkManager : MonoBehaviour
         if (isMultiplayer && isConnected)
         {
             UpdatePing();
+            ResendInputs();
             CheckTimeouts();
         }
     }
@@ -337,6 +357,7 @@ public class NetworkManager : MonoBehaviour
                         }
                         
                         SendText("WELCOME:" + playerName);
+                        SendText("LOBBY:" + (int)netMode + ":" + DataManager.Instance.data.difficulty);
                     }
                 }
                 else if (text.StartsWith("WELCOME"))
@@ -360,14 +381,48 @@ public class NetworkManager : MonoBehaviour
                         remotePlayerName = parts[1];
                     }
                 }
-                else if (text == "START")
+                else if (text.StartsWith("START"))
                 {
+                    string[] p = text.Split(':');
+                    if (p.Length >= 5 && int.TryParse(p[1], out int nm) && int.TryParse(p[2], out int seed) &&
+                        int.TryParse(p[3], out int md) && int.TryParse(p[4], out int df)
+                        && Enum.IsDefined(typeof(NetMode), nm) && df >= 0 && df <= 2)
+                    {
+                        netMode = (NetMode)nm;
+                        if (seed != gameSeed) ResetInputs();
+                        gameSeed = seed;
+                        DataManager.Instance.data.mode = md;
+                        DataManager.Instance.data.difficulty = df;
+                    }
                     ScenesManager.Instance.ChangeScene("SampleScene");
+                }
+                else if (text.StartsWith("LOBBY:") && !isServer)
+                {
+                    string[] p = text.Split(':');
+                    if (p.Length >= 3 && int.TryParse(p[1], out int nm) && int.TryParse(p[2], out int df)
+                        && Enum.IsDefined(typeof(NetMode), nm) && df >= 0 && df <= 2)
+                    {
+                        netMode = (NetMode)nm;
+                        DataManager.Instance.data.difficulty = df;
+                    }
+                }
+                else if (text.StartsWith("RACE_"))
+                {
+                    if (GameManager.Instance != null) GameManager.Instance.OnRaceMessage(text);
                 }
                 else if (text == "DISCONNECT")
                 {
                     HandlePeerLost();
                 }
+                break;
+
+            case MsgType.Input:
+                if (!isServer || body.Length < 9) break;
+                if (BitConverter.ToInt32(body, 0) != gameSeed || BitConverter.ToInt32(body, 4) != LastProcessedInput + 1) break;
+                LastProcessedInput++;
+                byte[] inner = new byte[body.Length - 8];
+                Array.Copy(body, 8, inner, 0, inner.Length);
+                ProcessPacket(inner, from);
                 break;
 
             case MsgType.Replication:
@@ -389,7 +444,7 @@ public class NetworkManager : MonoBehaviour
     #region Send Methods
     public void SendCursor(float x, float y)
     {
-        if (!isMultiplayer || m_socket == null) return;
+        if (!IsSharedBoard || m_socket == null) return;
         if (isServer && NetReplication.Instance != null)
         {
             NetReplication.Instance.SetHostCursor(x, y);
@@ -403,17 +458,17 @@ public class NetworkManager : MonoBehaviour
 
     public void SendLetterMove(int sourceIndex, int targetIndex, bool isFromMixed)
     {
-        if (!isMultiplayer || m_socket == null) return;
+        if (!IsSharedBoard || m_socket == null) return;
 
         LetterMoveDTO dto = new LetterMoveDTO { sourceIndex = sourceIndex, targetIndex = targetIndex, isFromMixed = isFromMixed };
         byte[] body = NetworkSerializer.Serialize(dto);
-        SendPacket(MsgType.LetterMove, body);
+        SendReliable(MsgType.LetterMove, body);
     }
 
 
     public void SendLetterDrag(int index, bool isFromMixed, float x, float y)
     {
-        if (!isMultiplayer || m_socket == null) return;
+        if (!IsSharedBoard || m_socket == null) return;
         if (isServer && NetReplication.Instance != null)
         {
             NetReplication.Instance.MoveHostDrag(x, y);
@@ -426,7 +481,7 @@ public class NetworkManager : MonoBehaviour
 
     public void SendLetterDragEnd(int index, bool isFromMixed, float x, float y)
     {
-        if (!isMultiplayer || m_socket == null) return;
+        if (!IsSharedBoard || m_socket == null) return;
         if (isServer && NetReplication.Instance != null) return;
         LetterDragDTO dto = new LetterDragDTO { letterIndex = index, isFromMixed = isFromMixed, x = x, y = y };
         byte[] body = NetworkSerializer.Serialize(dto);
@@ -435,10 +490,18 @@ public class NetworkManager : MonoBehaviour
 
     public void SendDragCancel(int index, bool isFromMixed)
     {
-        if (!isMultiplayer || m_socket == null) return;
+        if (!IsSharedBoard || m_socket == null) return;
         LetterDragDTO dto = new LetterDragDTO { letterIndex = index, isFromMixed = isFromMixed, x = 0, y = 0 };
         byte[] body = NetworkSerializer.Serialize(dto);
         SendPacket(MsgType.LetterDragCancel, body);
+    }
+
+    public void SendStart()
+    {
+        gameSeed = UnityEngine.Random.Range(1, int.MaxValue);
+        ResetInputs();
+        string msg = $"START:{(int)netMode}:{gameSeed}:{DataManager.Instance.data.mode}:{DataManager.Instance.data.difficulty}";
+        for (int i = 0; i < 5; i++) SendText(msg);
     }
 
     public void SendText(string text)
@@ -447,6 +510,46 @@ public class NetworkManager : MonoBehaviour
 
         byte[] body = Encoding.UTF8.GetBytes(text);
         SendPacket(MsgType.Text, body);
+    }
+
+    public void SendReliable(MsgType type, byte[] body)
+    {
+        if (!isMultiplayer || m_socket == null) return;
+        byte[] message = new byte[10 + body.Length];
+        message[0] = (byte)MsgType.Input;
+        BitConverter.GetBytes(gameSeed).CopyTo(message, 1);
+        BitConverter.GetBytes(nextInputSeq++).CopyTo(message, 5);
+        message[9] = (byte)type;
+        body.CopyTo(message, 10);
+        m_pendingInputs.Add(message);
+        SendRaw(message);
+    }
+
+    public void SendReliableText(string text)
+    {
+        SendReliable(MsgType.Text, Encoding.UTF8.GetBytes(text));
+    }
+
+    public void AckInputs(int seed, int ack)
+    {
+        if (seed != gameSeed) return;
+        m_pendingInputs.RemoveAll(m => BitConverter.ToInt32(m, 5) <= ack);
+    }
+
+    private void ResendInputs()
+    {
+        if (isServer || m_pendingInputs.Count == 0) return;
+        inputResendTimer += Time.unscaledDeltaTime;
+        if (inputResendTimer < inputResendInterval) return;
+        inputResendTimer = 0f;
+        foreach (byte[] message in m_pendingInputs) SendRaw(message);
+    }
+
+    private void ResetInputs()
+    {
+        m_pendingInputs.Clear();
+        nextInputSeq = 1;
+        LastProcessedInput = 0;
     }
 
     private void SendPacket(MsgType type, byte[] body)

@@ -23,6 +23,7 @@ public class NetWord : NetObject
         w.Write(manager != null ? manager.GetMixedCurrentWord() ?? "" : "");
         w.Write(manager != null ? manager.GetStartCurrentWord() ?? "" : "");
         w.Write(manager != null ? manager.GetStartMixedWord() ?? "" : "");
+        w.Write(manager != null ? manager.GetOwners() ?? "" : "");
     }
 
     public override void Read(BinaryReader r)
@@ -33,7 +34,8 @@ public class NetWord : NetObject
             currentWord = r.ReadString(),
             mixedWord = r.ReadString(),
             startCurrentWord = r.ReadString(),
-            startMixedWord = r.ReadString()
+            startMixedWord = r.ReadString(),
+            owners = r.ReadString()
         };
 
         WordsManager manager = Words;

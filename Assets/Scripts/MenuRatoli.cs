@@ -9,6 +9,23 @@ public class MenuRatoli : MonoBehaviour
     private void Start()
     {
         AudioManager.Instance.PlayAudio("soTrobarRatoli");
+        if (NetworkManager.Instance.IsSurvival)
+        {
+            int words = DataManager.Instance.data.wordsNum;
+            bool newRecord = words > DataManager.Instance.data.survivalRecord;
+            if (newRecord) DataManager.Instance.data.survivalRecord = words;
+            text.text = (newRecord ? "NOU R\u00C8CORD! " : "") + "HEU AGUANTAT " + words + " PARAULES. R\u00C8CORD: " + DataManager.Instance.data.survivalRecord + ". RATOLINS: " + DataManager.Instance.data.mouseNum + ".";
+            text.fontSize = 65;
+        }
+        else if (NetworkManager.Instance.IsRace || NetworkManager.Instance.IsLetterDuel)
+        {
+            int me = DataManager.Instance.data.wordsNum;
+            int rival = DataManager.Instance.data.rivalWordsNum;
+            string verdict = me > rival ? "HAS GUANYAT!" : me < rival ? "HAS PERDUT..." : "EMPAT!";
+            text.text = verdict + (NetworkManager.Instance.IsBomb ? "" : " " + me + " / " + rival + ".") + " RATOLINS: " + DataManager.Instance.data.mouseNum + ".";
+            text.fontSize = 65;
+        }
+        else
         switch (DataManager.Instance.data.mode)
         {
             case 0:
@@ -38,10 +55,7 @@ public class MenuRatoli : MonoBehaviour
     {
         if (NetworkManager.Instance != null && NetworkManager.Instance.isServer)
         {
-            for (int i = 0; i < 5; i++)
-            {
-                NetworkManager.Instance.SendText("START");
-            }
+            NetworkManager.Instance.SendStart();
         }
         ScenesManager.Instance.ChangeScene("SampleScene");
     }

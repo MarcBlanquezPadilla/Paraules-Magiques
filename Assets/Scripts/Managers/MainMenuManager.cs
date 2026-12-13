@@ -99,7 +99,7 @@ public class MainMenuManager : MonoBehaviour
 
             if (ipInputField != null && !string.IsNullOrEmpty(ipInputField.text))
             {
-                targetIP = ipInputField.text.Trim();
+                if (NetworkUtils.TryResolveJoin(ipInputField.text, out string resolvedIp)) targetIP = resolvedIp;
             }
 
             NetworkManager.Instance.StartClient(targetIP);

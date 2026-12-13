@@ -43,6 +43,14 @@ public class WordsManager : MonoBehaviour
 
     List<string> doneWords = new List<string>();
 
+    private System.Random rng;
+
+    private string owners = "";
+    [SerializeField] private Color myLetterColor = new Color(0.6f, 0.85f, 1f);
+    [SerializeField] private Color rivalLetterColor = new Color(1f, 0.7f, 0.45f);
+    [SerializeField] private Color notMyTurnColor = new Color(0.6f, 0.6f, 0.6f);
+    private char MyOwner => NetworkManager.Instance.isServer ? 'H' : 'C';
+
     private int draggedLetterSourceIndex = -1;
     private bool draggedLetterIsFromMixed = false;
 
@@ -53,8 +61,9 @@ public class WordsManager : MonoBehaviour
     private void Awake()
     {
         //INIT WORDS
-        LoadWords();
+        rng = NetworkManager.Instance.IsRace ? new System.Random(NetworkManager.Instance.gameSeed) : new System.Random();
         LoadLetterDisplays();
+        LoadWords();
         timerUnlockHelp = 0f;
         timerToHideHelp = 0f;
         showingHelp = false;
@@ -65,7 +74,7 @@ public class WordsManager : MonoBehaviour
         if (Keyboard.current != null &&
     Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            DebugCancelDrag();
+            CancelCurrentDrag();
         }
 
 
@@ -82,7 +91,7 @@ public class WordsManager : MonoBehaviour
         if (timerUnlockHelp > timeToUnlockHelp) mussol.GetComponent<MussolBehaviour>().ShowPista();
         else mussol.GetComponent<MussolBehaviour>().HidePista();
     }
-    private void DebugCancelDrag()
+    public void CancelCurrentDrag()
     {
         if (draggedLetterSourceIndex == -1)
         {
@@ -114,7 +123,8 @@ public class WordsManager : MonoBehaviour
             {
                 foreach (XmlNode wordNode in wordsNode)
                 {
-                    wordsList.Add(wordNode.InnerText);
+                    string word = wordNode.InnerText.Trim();
+                    if (word.Length > 0 && word.Length <= currentLetterDisplays.Count) wordsList.Add(word);
                 }
             }
         }
@@ -173,24 +183,7 @@ public class WordsManager : MonoBehaviour
 
     public void ChangeWord()
     {
-        if (NetworkManager.Instance.isMultiplayer && !NetworkManager.Instance.isServer) return;
-
-        //GET NEW WORD
-        bool different;
-        do
-        {
-            different = true;
-            originalWord = wordsList[UnityEngine.Random.Range(0, wordsList.Count)];
-            foreach (string word in doneWords)
-            {
-                if (originalWord == word) different = false;
-            }
-        }
-        while (!different);
-
-        startCurrentWord = "";
-        startMixedWord = "";
-
+        if (NetworkManager.Instance.IsSharedBoard && !NetworkManager.Instance.isServer) return;
 
         int lettersToHide;
         switch (GameManager.Instance.GetDifficulty())
@@ -209,26 +202,23 @@ public class WordsManager : MonoBehaviour
                 break;
         }
 
-        lettersToHide = Mathf.Clamp(lettersToHide, 0, originalWord.Length);
-
-        List<bool> hideLetter = new List<bool>();
-
-        for (int i = 0; i < originalWord.Length; i++)
+        //GET NEW WORD
+        bool different;
+        do
         {
-            hideLetter.Add(false);
-        }
-
-        for (int i = 0; i < lettersToHide; i++)
-        {
-            int numToHide = 0;
-            do
+            different = true;
+            originalWord = wordsList[rng.Next(0, wordsList.Count)];
+            foreach (string word in doneWords)
             {
-                numToHide = UnityEngine.Random.Range(0, originalWord.Length);
+                if (originalWord == word) different = false;
             }
-            while (hideLetter[numToHide]);
-
-            hideLetter[numToHide] = true;
         }
+        while (!different);
+
+        List<bool> hideLetter = PickHiddenLetters(Mathf.Clamp(lettersToHide, 0, originalWord.Length));
+
+        startCurrentWord = "";
+        startMixedWord = "";
 
         for (int i = 0; i < originalWord.Length; i++)
         {
@@ -242,24 +232,39 @@ public class WordsManager : MonoBehaviour
         }
 
         //MIX NEW WORD
-        startMixedWord = startMixedWord.ToCharArray().OrderBy(c => UnityEngine.Random.value).ToArray().ArrayToString();
+        startMixedWord = startMixedWord.ToCharArray().OrderBy(c => rng.NextDouble()).ToArray().ArrayToString();
 
         currentWord = startCurrentWord;
         mixedWord = startMixedWord;
+        owners = new string(' ', currentWord.Length);
 
         UpdateDisplay();
         HideHelp();
     }
 
+    private List<bool> PickHiddenLetters(int count)
+    {
+        List<bool> hide = new List<bool>();
+        for (int i = 0; i < originalWord.Length; i++) hide.Add(false);
+        for (int i = 0; i < count; i++)
+        {
+            int n;
+            do n = rng.Next(0, originalWord.Length); while (hide[n]);
+            hide[n] = true;
+        }
+        return hide;
+    }
+
     public void ReloadWord()
     {
-        if (NetworkManager.Instance.isMultiplayer && !NetworkManager.Instance.isServer) return;
+        if (NetworkManager.Instance.IsSharedBoard && !NetworkManager.Instance.isServer) return;
         currentWord = startCurrentWord;
         mixedWord = startMixedWord;
+        owners = new string(' ', currentWord.Length);
         UpdateDisplay();
     }
 
-    private void UpdateDisplay()
+    public void UpdateDisplay()
     {
         // MIXED
         for (int i = 0; i < mixedLetterDisplays.Count; i++)
@@ -275,6 +280,7 @@ public class WordsManager : MonoBehaviour
             {
                 ld.ChangeLetter(mixedWord[i]);
                 ld.letterIndex = i;
+                if (NetworkManager.Instance.IsBomb) ld.SetTint(GameManager.Instance.IsMyTurn ? (Color?)null : notMyTurnColor);
             }
 
             if (g.transform.parent == mixedParent) g.transform.SetSiblingIndex(i);
@@ -290,12 +296,13 @@ public class WordsManager : MonoBehaviour
             if (!show) continue;
 
             LetterDisplay ld = g.GetComponent<LetterDisplay>();
-            if (i < startCurrentWord.Length && currentWord[i] == startCurrentWord[i])
+            if (i < startCurrentWord.Length && (currentWord[i] == startCurrentWord[i] || NetworkManager.Instance.IsLetterDuel))
                 ld.ChangeState(LetterDisplay.State.Locked);
             else
                 ld.ChangeState(LetterDisplay.State.Dragable);
             ld.ChangeLetter(currentWord[i]);
             ld.letterIndex = i;
+            if (NetworkManager.Instance.IsLetterDuel) ld.SetTint(OwnerColor(i));
 
             if (g.transform.parent == currentParent) g.transform.SetSiblingIndex(i);
         }
@@ -339,17 +346,30 @@ public class WordsManager : MonoBehaviour
 
         if (IsSourceStillValid(sourceIndex, fromMixed))
         {
+            Vector2 dropPoint = RectCenter(letterDisplay.transform);
+            float bestDistance = float.MaxValue;
             for (int i = 0; i < currentLetterDisplays.Count && i < currentWord.Length; i++)
             {
                 if (currentWord[i] != ' ') continue;
 
-                float distance = Vector2.Distance(currentLetterDisplays[i].transform.position, letterDisplay.transform.position);
-                if (distance < 75f)
+                RectTransform slot = (RectTransform)currentLetterDisplays[i].transform;
+                float distance = Vector2.Distance(RectCenter(slot), dropPoint);
+                float reach = slot.rect.width * slot.lossyScale.x;
+                if (distance < reach && distance < bestDistance)
                 {
+                    bestDistance = distance;
                     targetIndex = i;
-                    break;
                 }
             }
+        }
+
+        if (targetIndex != -1 && NetworkManager.Instance.IsLetterDuel && targetIndex < originalWord.Length && letterToMove != originalWord[targetIndex])
+        {
+            AudioManager.Instance.PlayAudio("soIncorrecte", 0.7f);
+            if (NetworkManager.Instance.IsSteal && NetworkManager.Instance.isServer) GameManager.Instance.AddStealScores(-1, 0);
+            else if (NetworkManager.Instance.isServer) GameManager.Instance.BombPenalty();
+            else NetworkManager.Instance.SendLetterMove(sourceIndex, targetIndex, fromMixed);
+            targetIndex = -1;
         }
 
         if (targetIndex != -1)
@@ -365,8 +385,11 @@ public class WordsManager : MonoBehaviour
             else currentChars[sourceIndex] = ' ';
 
             currentWord = new string(currentChars);
+            SetOwner(targetIndex, fromMixed ? -1 : sourceIndex, MyOwner);
+            if (NetworkManager.Instance.IsSteal && NetworkManager.Instance.isServer) GameManager.Instance.AddStealScores(1, 0);
+            if (NetworkManager.Instance.IsBomb) GameManager.Instance.PassBomb();
 
-            if (NetworkManager.Instance.isMultiplayer && !NetworkManager.Instance.isServer)
+            if (NetworkManager.Instance.IsSharedBoard && !NetworkManager.Instance.isServer)
             {
                 NetworkManager.Instance.SendLetterMove(sourceIndex, targetIndex, fromMixed);
                 ignoreStateUntil = Time.unscaledTime + localMoveGrace;
@@ -384,7 +407,8 @@ public class WordsManager : MonoBehaviour
 
     public void CheckIfSolved()
     {
-        if (NetworkManager.Instance.isMultiplayer && !NetworkManager.Instance.isServer) return;
+        if (NetworkManager.Instance.IsSharedBoard && !NetworkManager.Instance.isServer) return;
+        if (GameManager.Instance.IsChangingWord) return;
 
         bool ended = true;
         foreach (char c in currentWord)
@@ -394,8 +418,19 @@ public class WordsManager : MonoBehaviour
 
         if (ended)
         {
+            if (NetworkManager.Instance.IsLetterDuel)
+            {
+                ScoreStealWord();
+                return;
+            }
+
             if (currentWord == originalWord)
             {
+                if (NetworkManager.Instance.IsRace)
+                {
+                    GameManager.Instance.ClaimRaceWord();
+                    return;
+                }
                 doneWords.Add(originalWord);
                 UpdateDisplay();
                 GameManager.Instance.CompleteWord();
@@ -428,11 +463,61 @@ public class WordsManager : MonoBehaviour
         }
     }
 
+    public string GetOwners()
+    {
+        return owners;
+    }
+
+    private bool IsLetterCorrect(int i)
+    {
+        return i < currentWord.Length && i < originalWord.Length && currentWord[i] == originalWord[i];
+    }
+
+    private void SetOwner(int target, int clearedSource, char owner)
+    {
+        if (owners.Length != currentWord.Length) owners = new string(' ', currentWord.Length);
+        char[] o = owners.ToCharArray();
+        if (clearedSource >= 0) o[clearedSource] = ' ';
+        o[target] = owner;
+        owners = new string(o);
+    }
+
+    private Color? OwnerColor(int i)
+    {
+        if (i >= owners.Length || owners[i] == ' ') return null;
+        return owners[i] == MyOwner ? myLetterColor : rivalLetterColor;
+    }
+
+    private void ScoreStealWord()
+    {
+        doneWords.Add(originalWord);
+        GameManager.Instance.CompleteWord();
+        AudioManager.Instance.PlayAudio("soCorrecte");
+    }
+
+    public void MarkWordDone()
+    {
+        doneWords.Add(originalWord);
+    }
+
+    public int HiddenLetters()
+    {
+        return startCurrentWord.Count(c => c == ' ');
+    }
+
+    public int PlacedLetters()
+    {
+        int placed = 0;
+        for (int i = 0; i < currentWord.Length && i < startCurrentWord.Length; i++)
+            if (startCurrentWord[i] == ' ' && currentWord[i] != ' ') placed++;
+        return placed;
+    }
+
     public void ShowCorrect(bool correct)
     {
         for (int i = 0; i < currentLetterDisplays.Count; i++)
         {
-            currentLetterDisplays[i].GetComponent<LetterDisplay>().ShowCorrect(correct);
+            currentLetterDisplays[i].GetComponent<LetterDisplay>().ShowCorrect(NetworkManager.Instance.IsSteal ? IsLetterCorrect(i) : correct);
         }
     }
 
@@ -484,6 +569,12 @@ public class WordsManager : MonoBehaviour
         mixedWord = new string(chars);
     }
 
+    private static Vector2 RectCenter(Transform t)
+    {
+        RectTransform rt = (RectTransform)t;
+        return rt.TransformPoint(rt.rect.center);
+    }
+
     private bool IsSourceStillValid(int index, bool fromMixed)
     {
         string w = fromMixed ? mixedWord : currentWord;
@@ -522,6 +613,7 @@ public class WordsManager : MonoBehaviour
         currentWord = wordStateDTO.currentWord;
         startMixedWord = wordStateDTO.startMixedWord;
         startCurrentWord = wordStateDTO.startCurrentWord;
+        owners = wordStateDTO.owners ?? "";
 
         if (remoteDraggedLetterSourceIndex != -1 &&
             !IsSourceStillValid(remoteDraggedLetterSourceIndex, remoteDraggedLetterIsFromMixed))
@@ -540,15 +632,27 @@ public class WordsManager : MonoBehaviour
             dto.sourceIndex < 0 ||
             !IsSourceStillValid(dto.sourceIndex, dto.isFromMixed) ||
             currentWord[dto.targetIndex] != ' ';
+        if (invalid) return;
+        if (NetworkManager.Instance.IsBomb && (GameManager.Instance.TurnHost || GameManager.Instance.IsChangingWord)) return;
 
 
         char letterToMove = dto.isFromMixed ? mixedWord[dto.sourceIndex] : currentWord[dto.sourceIndex];
+
+        if (NetworkManager.Instance.IsLetterDuel)
+        {
+            bool right = dto.targetIndex < originalWord.Length && letterToMove == originalWord[dto.targetIndex];
+            if (NetworkManager.Instance.IsSteal) GameManager.Instance.AddStealScores(0, right ? 1 : -1);
+            else if (!right) GameManager.Instance.BombPenalty();
+            if (!right) return;
+        }
 
         char[] currentChars = currentWord.ToCharArray();
         currentChars[dto.targetIndex] = letterToMove;
         if (!dto.isFromMixed) currentChars[dto.sourceIndex] = ' ';
         else ConsumeMixedLetter(dto.sourceIndex);
         currentWord = new string(currentChars);
+        SetOwner(dto.targetIndex, dto.isFromMixed ? -1 : dto.sourceIndex, 'C');
+        if (NetworkManager.Instance.IsBomb) GameManager.Instance.PassBomb();
 
         if (remoteDraggedLetterSourceIndex != -1 &&
             !IsSourceStillValid(remoteDraggedLetterSourceIndex, remoteDraggedLetterIsFromMixed))

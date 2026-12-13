@@ -21,7 +21,7 @@ public class MenuJoinBehaviour : MonoBehaviour
             return;
         }
 
-        bool esValida = IPAddress.TryParse(textoLimpio, out _);
+        bool esValida = NetworkUtils.TryResolveJoin(textoLimpio, out _);
 
         if (valida != null)
         {
@@ -37,9 +37,9 @@ public class MenuJoinBehaviour : MonoBehaviour
         {
             string textoLimpio = ipInputField.text.Trim();
 
-            if (IPAddress.TryParse(textoLimpio, out _))
+            if (NetworkUtils.TryResolveJoin(textoLimpio, out string resolvedIp))
             {
-                ipIngresada = textoLimpio;
+                ipIngresada = resolvedIp;
             }
             else
             {

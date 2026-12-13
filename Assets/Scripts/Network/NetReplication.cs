@@ -44,12 +44,12 @@ public class NetReplication : MonoBehaviour
         if (network.isServer)
         {
             server = new ReplicationManagerServer(linking);
-            word = (NetWord)Spawn(WordType);
-            cursor = (NetCursor)Spawn(CursorType);
-            server = new ReplicationManagerServer(linking);
             server.clock = () => Time.unscaledTime;
-            word = (NetWord)Spawn(WordType);
-            cursor = (NetCursor)Spawn(CursorType);
+            if (network.IsSharedBoard)
+            {
+                word = (NetWord)Spawn(WordType);
+                cursor = (NetCursor)Spawn(CursorType);
+            }
             gameState = (NetGameState)Spawn(GameStateType);
         }
         else
@@ -68,8 +68,8 @@ public class NetReplication : MonoBehaviour
         if (tickTimer < interval) return;
         tickTimer -= interval;
 
-        server.MarkUpdate(word.id);
-        server.MarkUpdate(cursor.id);
+        if (word != null) server.MarkUpdate(word.id);
+        if (cursor != null) server.MarkUpdate(cursor.id);
         server.MarkUpdate(gameState.id);
         if (drag != null) server.MarkUpdate(drag.id);
 
@@ -93,7 +93,7 @@ public class NetReplication : MonoBehaviour
 
     public void BeginHostDrag(int letterIndex, bool isFromMixed)
     {
-        if (server == null) return;
+        if (server == null || word == null) return;
 
         EndHostDrag();
         drag = (NetDrag)Spawn(DragType);

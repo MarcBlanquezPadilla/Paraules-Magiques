@@ -133,6 +133,14 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    public void StopAudio(string audio)
+    {
+        for (int i = 0; i < audioSources.Count; i++)
+        {
+            if (audioSources[i].clip == _items[audio].audioFile) audioSources[i].Stop();
+        }
+    }
+
     public bool IsPlaying(string name)
     {
         for (int i = 0; i < audioSources.Count; i++)

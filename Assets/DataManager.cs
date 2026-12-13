@@ -11,6 +11,8 @@ public class GameSaveData
     public int mode;
     public int mouseNum;
     public int wordsNum;
+    public int rivalWordsNum;
+    public int survivalRecord;
     public bool firstTime;
 
     public GameSaveData() { }
