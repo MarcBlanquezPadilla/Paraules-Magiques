@@ -28,6 +28,7 @@ public class LetterDisplay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     private Image image;
     private Color originalImageColor;
+    private Color? tintColor;
 
     private bool isLockedByRemote = false;
     private bool dragCancelled;
@@ -163,7 +164,7 @@ public class LetterDisplay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
 
         if (image != null)
-            image.color = isLocked ? remoteDragColor : originalImageColor;
+            image.color = isLocked ? remoteDragColor : tintColor ?? originalImageColor;
     }
 
     public void UpdateRemotePosition(Vector2 newPosition)
@@ -182,7 +183,8 @@ public class LetterDisplay : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     public void SetTint(Color? tint)
     {
-        if (image != null) image.color = tint ?? originalImageColor;
+        tintColor = tint;
+        if (image != null && !isLockedByRemote) image.color = tint ?? originalImageColor;
     }
 
     public void CancelLocalDrag()
